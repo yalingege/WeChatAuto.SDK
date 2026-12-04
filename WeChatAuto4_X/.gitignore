@@ -38,7 +38,11 @@ __pycache__/
 .claude/
 /publish/
 /tools/
-/HttpSupport/Server/
+# HTTP Server 源码入库（bin/obj 由仓库根 .gitignore 覆盖），仅忽略运行期产物
+/HttpSupport/Server/**/Avator/
+/HttpSupport/Server/**/*.db
+/HttpSupport/Server/**/*.db-journal
+/HttpSupport/Server/**/wechatkey.dat
 publish.cmd
 Examples/SystemMessageMonitor/
 inittestenv.cmd
