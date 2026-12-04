@@ -1193,7 +1193,7 @@ await client.ForwardSingleMessage(chatSimpleMessage, "某群");
 
 ### 7.12 数据库读取（Database Read，💎）
 
-> 这一节对应 `WeChatClient_Vip.cs` 的 `#region 数据库database read`。只有 VIP 版、并且配置了 `UseDatabaseRead = true` 时才可用；社区版没有这些方法。
+> 这一节对应 `WeChatClient.Database` 暴露的 Database Read 查询 API。需要配置 `UseDatabaseRead = true`，并保证本机 `wechatkey.dat` 中已有当前微信的数据库密钥。查询只读中间库，不会访问微信原库。
 >
 > 这些方法都是**同步方法**，查的是 SDK 已经同步到中间表的数据，不会写微信原库。`client.UserName` 是当前微信号的 wxid，查询用它做账号隔离；`DataBaseKey`、`DbStorage` 由 SDK 内部维护，一般不需要手写。
 
@@ -1255,7 +1255,7 @@ Console.WriteLine($"联系人：{contacts.Count}");
 - `DbTppe` 改了、`ConnectionString` 没改：连不上，或者还写到旧库；
 - `WeChatStorageRoot` 填了不存在的目录：以配置为准时读不到库；不确定就留空；
 - 多个微信填了不同存储路径：微信本身要求同一个存储位置，应该统一；
-- 社区版没有 Database Read：这一段只适用于 VIP 版。
+- 没有密钥缓存：社区源码已实现 Database Read，但需要先有 `wechatkey.dat` 中的微信数据库密钥；没有密钥时同步会报错。
 
 > 用 HTTP Server 的话，数据库连接在 `App.json` 的 `Database` 节点配置，不需要在 `Initialize` 里再写一遍；内嵌 SDK 才用上面的 `WeAutomation.Initialize` 回调。
 

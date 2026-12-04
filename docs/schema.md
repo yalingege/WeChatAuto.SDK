@@ -4,7 +4,7 @@ HTTP 服务跑起来之后，你不用再去翻微信自己的文件。通讯录
 
 适合刚接手 WeChatAuto.SDK、准备直接查库做 Bot 的同学。发送消息、通过好友、群管理等操作，请看 [HTTP 服务使用说明](httpserveruse.md)；本文只讲「数据已经在库里了，怎么查」。
 
-!> 这里介绍的是 **VIP 版中间表**（HTTP 服务体验包写入的也是这一套）。社区开源版不包含这套库同步代码。联系人的稳定标识字段是 `UserName`。
+!> 这里介绍的是 Database Read 中间表（HTTP 服务体验包写入的也是这一套）。社区源码已包含 staging → SQLCipher 只读 → 中间表增量同步链路；联系人的稳定标识字段是 `UserName`。读取原库需要本机微信密钥缓存 `wechatkey.dat`。
 
 多微信号默认写进同一套库，用 `FromWechatWxId` 区分这条数据属于哪个微信号。默认是本地 SQLite，也可以改成 MySQL 等你自己准备的库。
 

@@ -26,7 +26,7 @@ namespace WeChatAuto.Components
     /// <summary>
     /// 微信客户端工厂,封装的微信客户端工厂，支持多微信实例
     /// </summary>
-    public class WeChatClientFactory : IDisposable
+    public partial class WeChatClientFactory : IDisposable
     {
         // TODO: 每次微信版本变化应该检查这里是否需要修改.
         private const string CURRENT_WEIXIN_CLASSNAME = "Qt51514QWindowIcon";
@@ -255,7 +255,7 @@ namespace WeChatAuto.Components
             _wxClientList.Add(result.info.NickName, client);
             // 后台增量同步已在独立线程运行；此处只等首轮结束，再初始化下一个号。
             // 纯 UI Automation 路线（UseDatabaseRead=false）没有数据库同步引擎，跳过等待。
-            //_WaitInitialDatabaseSync(client);  //vip的database read功能
+            _WaitInitialDatabaseSync(client);
         }
 
 
@@ -408,7 +408,7 @@ namespace WeChatAuto.Components
             _wxClientList.Add(result.info.NickName, client);
             // 后台增量同步已在独立线程运行；此处只等首轮结束，再排窗口、再初始化下一个号。
             // 纯 UI Automation 路线（UseDatabaseRead=false）没有数据库同步引擎，跳过等待。
-            //_WaitInitialDatabaseSync(client);  //vip的database read功能
+            _WaitInitialDatabaseSync(client);
             __MoveAndResize__(automation, processId, result.window, client, ref beforeWin, index);
         }
 
@@ -417,12 +417,19 @@ namespace WeChatAuto.Components
         /// <para>UseDatabaseRead=true：等待 hot-sync 首轮结束（多账号时串行初始化，避免抢 IO）；</para>
         /// <para>UseDatabaseRead=false：纯 UI Automation，直接返回，不做任何数据库相关等待。</para>
         /// </summary>
-        // private void _WaitInitialDatabaseSync(WeChatClient client)
-        // {
-        //     if (!WeChatClient.IsDatabaseRouteEnabled)
-        //         return;
-        //     client.WaitInitialHotSync();
-        // }
+        private void _WaitInitialDatabaseSync(WeChatClient client)
+        {
+            if (!WeChatClient.IsDatabaseRouteEnabled)
+                return;
+            try
+            {
+                client.WaitInitialHotSync(300);
+            }
+            catch (Exception ex)
+            {
+                _logger.Warn($"等待首轮数据库同步失败（后台仍会继续重试）：{ex.Message}");
+            }
+        }
         /// <summary>
         /// 重新排列微信窗口
         /// </summary>
@@ -461,6 +468,33 @@ namespace WeChatAuto.Components
         }
 
 
+        /// <summary>
+        /// UI Tree 控件缺失时的兜底：从已提取的密钥缓存里取账号信息，保证数据库读取路线可用。
+        /// </summary>
+        private static OwerInfo BuildOwnerInfoFromKeyCache(int processID)
+        {
+            var info = new OwerInfo();
+            try
+            {
+                var entry = WeChatKeyFileStore.Load(WeChatLocalPaths.WeChatKeyFile)
+                    .FirstOrDefault(e => !string.IsNullOrWhiteSpace(e?.OwnerWxId));
+                if (entry != null)
+                {
+                    info.WxId = entry.OwnerWxId;
+                    info.NickName = string.IsNullOrWhiteSpace(entry.NickName) ? entry.OwnerWxId : entry.NickName;
+                }
+            }
+            catch
+            {
+                // 缓存损坏时继续用进程 ID 兜底。
+            }
+            if (string.IsNullOrWhiteSpace(info.WxId))
+                info.WxId = processID.ToString();
+            if (string.IsNullOrWhiteSpace(info.NickName))
+                info.NickName = info.WxId;
+            return info;
+        }
+
         //得到最新窗口的nickName等信息.
         private (OwerInfo info, Window window) __GetCurrentWxNickName(int processID, UIA3Automation automation)
         {
@@ -478,7 +512,17 @@ namespace WeChatAuto.Components
                     wxTempwindow.Focus();
                     RandomWait.Wait(300, 600);
                     var toolBar = wxTempwindow.FindFirstDescendant(cf => cf.ByAutomationId("MainView.main_tabbar").And(cf.ByName("导航")).And(cf.ByControlType(ControlType.ToolBar)));
+                    if (toolBar == null)
+                    {
+                        _logger.Warn("UI Tree 未找到导航工具栏，改用密钥缓存中的账号信息。");
+                        return (BuildOwnerInfoFromKeyCache(processID), wxTempwindow);
+                    }
                     var button = toolBar.FindFirstChild(cf => cf.ByName("微信").And(cf.ByClassName("mmui::XTabBarItem")).And(cf.ByControlType(ControlType.Button)));
+                    if (button == null)
+                    {
+                        _logger.Warn("UI Tree 未找到微信导航按钮，改用密钥缓存中的账号信息。");
+                        return (BuildOwnerInfoFromKeyCache(processID), wxTempwindow);
+                    }
                     var point1 = button.GetClickablePoint();
                     var topInterval = (int)(WeAutomation.Config.AvatorToWeixinButtonOffsetY * DpiHelper.GetScaleForWindow(wxTempwindow.Properties.NativeWindowHandle));
                     var point2 = new Point(point1.X, point1.Y - topInterval);
@@ -518,7 +562,14 @@ namespace WeChatAuto.Components
                             }
                             RandomWait.Wait(50, 600);
                         }
+                        else
+                        {
+                            _logger.Warn("UI Tree 未找到头像按钮，改用密钥缓存中的账号信息。");
+                            return (BuildOwnerInfoFromKeyCache(processID), wxTempwindow);
+                        }
                     }
+                    if (string.IsNullOrWhiteSpace(info.WxId) || string.IsNullOrWhiteSpace(info.NickName))
+                        return (BuildOwnerInfoFromKeyCache(processID), wxTempwindow);
                     return (info, wxTempwindow);
                 }
 

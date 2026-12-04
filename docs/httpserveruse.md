@@ -48,6 +48,22 @@
 
 请注意：这个一键试用包 [community_allin.rar](https://github.com/scottfly189/WeChatAuto.SDK/releases/download/2.0.7/community_allin.rar) 是限时可用的 VIP 体验包，不是本仓库社区开源版的构建。日常开发请从本仓库源码或 NuGet 接入社区版。
 
+社区源码现在也提供了一个可直接运行的 ASP.NET Core 服务：`WeChatAuto4_X/HttpSupport/Server/WeChatAuto.Server`。它实现了 Database Read REST API 与 `GET /api/v1/stream/messages` SSE 长连接，可用环境变量配置：
+
+- `WECHATAUTO_USE_DATABASE_READ`（默认 `true`）
+- `WECHATAUTO_CONNECTION_STRING`（默认 `Data Source=wechat.db`）
+- `WECHATAUTO_DB_TYPE`（默认 `Sqlite`）
+- `WECHATAUTO_STORAGE_ROOT`（留空则自动识别）
+- `WECHATAUTO_DATABASE_KEY`（没有 `wechatkey.dat` 时手动指定微信数据库密钥）
+- `WECHATAUTO_AUTO_EXTRACT_DATABASE_KEY`（默认 `true`，只读扫描微信进程内存提取密钥并缓存）
+- `WECHATAUTO_DB_STORAGE`（可选，手动指定 `db_storage` 目录）
+- `WECHATAUTO_FIRST_RUN_DAYS` / `WECHATAUTO_SNS_FIRST_RUN_DAYS`
+- `WECHATAUTO_HOTSYNC_INTERVAL_SECONDS`
+- `WECHATAUTO_FIRST_RUN_TEXT_ONLY` / `WECHATAUTO_HOTSYNC_COPY_LOG`
+- `WECHATAUTO_API_KEY`（设置后要求请求头 `X-API-Key`）
+- `ASPNETCORE_URLS`（监听地址，默认 `http://localhost:5000`）
+
+启动：`dotnet run --project WeChatAuto4_X/HttpSupport/Server/WeChatAuto.Server`。
 
 #### 🚀请按下面的步骤使用:
 - 请先下载[HTTP服务端](https://github.com/scottfly189/WeChatAuto.SDK/releases/download/2.0.7/community_allin.rar),放置在本机/服务器的某个目录，然后解压缩;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using MessagePack;
 
 namespace WeChatAuto.Models;
@@ -40,4 +41,11 @@ public class WeChatDatabaseInfo
     /// </summary>
     [Key(4)]
     public string WeChatStorageRoot { get; set; }
+
+    /// <summary>
+    /// 微信 4.x 每个 DB 有独立密钥：key 为 db 文件名（小写），value 为 <c>x'&lt;enc_key+salt&gt;'</c>。
+    /// 老版本只有 <see cref="Key"/> 时作为所有 DB 的统一兜底。
+    /// </summary>
+    [Key(5)]
+    public Dictionary<string, string> DbKeys { get; set; }
 }

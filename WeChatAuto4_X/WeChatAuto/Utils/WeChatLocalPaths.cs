@@ -41,6 +41,13 @@ namespace WeChatAuto.Utils
         }
 
         /// <summary>
+        /// hot-sync 的只读 DB 副本目录：<c>%LOCALAPPDATA%\WeChatAuto\staging</c>。
+        /// <para>微信号的 db/wal/shm 会按账号分目录落在这里，SDK 只对副本打开 SQLCipher 连接，
+        /// 不写微信原库。<see cref="HotSyncStateRoot"/> 只放水位 / 指纹 / 软删标记。</para>
+        /// </summary>
+        public static string StagingRoot => Path.Combine(Root, "staging");
+
+        /// <summary>
         /// 消息媒体缓存根目录。默认 <c>%LOCALAPPDATA%\WeChatAuto\media-cache</c>，
         /// 可用 <c>WeChatConfig.MediaCacheDir</c> 覆盖。
         /// </summary>

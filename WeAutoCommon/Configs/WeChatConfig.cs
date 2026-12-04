@@ -36,6 +36,26 @@ namespace WeAutoCommon.Configs
         public string WeChatStorageRoot { get; set; }
 
         /// <summary>
+        /// 微信数据库密钥的手动兜底配置。
+        /// <para>优先使用 <c>wechatkey.dat</c> 缓存；缓存不存在时可用本配置。支持 64 位 hex、96 位 raw key+salt、Base64 或文本口令。</para>
+        /// </summary>
+        [JsonPropertyName("database_key")]
+        public string DatabaseKey { get; set; }
+
+        /// <summary>
+        /// 是否允许从运行中的微信进程只读扫描数据库密钥并写入本地缓存，默认 true。
+        /// 只调用 OpenProcess/ReadProcessMemory，不注入、不写目标进程。
+        /// </summary>
+        [JsonPropertyName("auto_extract_database_key")]
+        public bool AutoExtractDatabaseKey { get; set; } = true;
+
+        /// <summary>
+        /// 微信 db_storage 目录的手动兜底配置。留空时从 <see cref="WeChatStorageRoot"/> 自动推导。
+        /// </summary>
+        [JsonPropertyName("db_storage")]
+        public string DbStorage { get; set; }
+
+        /// <summary>
         /// 数据库类型，几乎支持所有数据库类型，默认是sqlite数据库,可以改成其他的数据库
         /// </summary>
         public DbType DbTppe { get; set; } = DbType.Sqlite;
@@ -113,6 +133,28 @@ namespace WeAutoCommon.Configs
         /// <summary>VSS 两次新建快照的最小间隔（秒），默认 2；源库没变时不新建。</summary>
         [JsonPropertyName("hotsync_vss_min_interval_seconds")]
         public double HotSyncVssMinIntervalSeconds { get; set; } = 2.0;
+
+        /// <summary>
+        /// Database Read 后台增量同步间隔（秒），默认 5。仅在 <see cref="UseDatabaseRead"/> 为 true 时生效。
+        /// </summary>
+        [JsonPropertyName("hotsync_interval_seconds")]
+        public double HotSyncIntervalSeconds { get; set; } = 5.0;
+
+        /// <summary>SQLCipher 页大小，微信 4.x 固定为 4096。一般不需要修改。</summary>
+        [JsonPropertyName("sqlcipher_page_size")]
+        public int SqlCipherPageSize { get; set; } = 4096;
+
+        /// <summary>SQLCipher KDF 迭代次数，微信 4.x 为 256000。一般不需要修改。</summary>
+        [JsonPropertyName("sqlcipher_kdf_iter")]
+        public int SqlCipherKdfIter { get; set; } = 256000;
+
+        /// <summary>SQLCipher HMAC 算法，微信 4.x 为 HMAC_SHA512。一般不需要修改。</summary>
+        [JsonPropertyName("sqlcipher_hmac_algorithm")]
+        public string SqlCipherHmacAlgorithm { get; set; } = "HMAC_SHA512";
+
+        /// <summary>SQLCipher KDF 算法，微信 4.x 为 PBKDF2_HMAC_SHA512。一般不需要修改。</summary>
+        [JsonPropertyName("sqlcipher_kdf_algorithm")]
+        public string SqlCipherKdfAlgorithm { get; set; } = "PBKDF2_HMAC_SHA512";
 
         /// <summary>
         /// 消息媒体缓存根目录（图片 / 语音解密后的文件）。为空时用

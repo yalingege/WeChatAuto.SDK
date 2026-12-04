@@ -98,8 +98,25 @@ namespace WeChatAuto.Utils
 
             try
             {
-                return MessagePackSerializer.Deserialize<List<WeChatDatabaseInfo>>(payload)
-                       ?? empty;
+                var entries = MessagePackSerializer.Deserialize<List<WeChatDatabaseInfo>>(payload) ?? empty;
+                // 老版本缓存的是相对路径（如 db/msg_0.db），读取时按文件名查 DbKeys，
+                // 这里统一归一化，避免旧缓存虽然存在却永远匹配不到密钥。
+                foreach (var entry in entries)
+                {
+                    if (entry?.DbKeys == null)
+                        continue;
+                    var normalized = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var pair in entry.DbKeys)
+                    {
+                        if (string.IsNullOrWhiteSpace(pair.Key))
+                            continue;
+                        var fileName = Path.GetFileName(pair.Key.Replace('\\', '/'));
+                        if (!string.IsNullOrEmpty(fileName))
+                            normalized[fileName] = pair.Value;
+                    }
+                    entry.DbKeys = normalized;
+                }
+                return entries;
             }
             catch (Exception ex)
             {
